@@ -1,0 +1,38 @@
+@import "tailwindcss";
+
+/* تعریف فونت وزیر (آفلاین از پوشه public) */
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("/fonts/Vazir-Bold.woff2") format("woff2"),
+       url("/fonts/Vazir-Bold.woff") format("woff");
+  font-weight: bold;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* تعریف فونت یکان (آفلاین از پوشه public) */
+@font-face {
+  font-family: "Yekan";
+  src: url("/fonts/Yekan.woff2") format("woff2"),
+       url("/fonts/Yekan.woff") format("woff");
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+html,
+body {
+  direction: rtl;
+  margin: 0;
+  /* فونت پیش‌فرض کل سایت: یکان */
+  font-family: "Yekan", Tahoma, Geneva, Verdana, sans-serif;
+}
+
+/* فونت سرتیترها: وزیر */
+h1, h2, h3, h4, h5, h6 {
+  font-family: "Vazirmatn", Tahoma, Geneva, Verdana, sans-serif;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}

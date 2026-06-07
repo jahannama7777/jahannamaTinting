@@ -1,0 +1,19 @@
+// Add this model to your existing prisma/schema.prisma
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  phone     String   @unique
+  password  String   // bcrypt hashed
+  role      String   @default("client") // "client" | "admin"
+  createdAt DateTime @default(now())
+
+  orders    Order[]
+}
+
+// Also update your Order model to link to User:
+// model Order {
+//   ...existing fields...
+//   userId    Int?
+//   user      User?   @relation(fields: [userId], references: [id])
+// }

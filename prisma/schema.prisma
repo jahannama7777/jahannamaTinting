@@ -1,0 +1,24 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlserver"
+  url      = env("DATABASE_URL")
+}
+
+model Order {
+  id           Int      @id @default(autoincrement())
+  fullName     String
+  phone        String
+  carModel     String?
+  brand        String?  // این خط را اضافه کن
+  tintPercent  Int?
+  windows      String?
+  totalPrice   Float?
+  status       String   @default("new")
+  createdAt    DateTime @default(now())
+   heroTitle   String?
+  heroImage   String?  // آدرس فایل اینجا ذخیره می‌شود: /uploads/hero.png
+  updatedAt   DateTime @updatedAt
+}
