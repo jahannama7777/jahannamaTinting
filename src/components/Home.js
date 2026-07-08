@@ -11,11 +11,54 @@ import HeroSection from "@/components/sections/HeroSection";
 import GallerySection from "@/components/sections/GallerySection";
 import MyReservation from "@/components/MyReservation";
 import ReviewSection from "@/components/sections/ReviewSection";
+import PromoBanner from "@/components/sections/PromoBanner";
+import { useRouter } from "next/navigation";
+
 export default function Home() {
   const [dbData, setDbData] = useState(null);
   const [settings, setSettings] = useState(null);
-  const [content, setContent] = useState({ faqs: [], testimonials: [], gallery: [] });
+  const [content, setContent] = useState({
+    faqs: [],
+    testimonials: [],
+    gallery: [],
+  });
   const [loading, setLoading] = useState(true);
+  const router = useRouter();
+
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (!hash) return;
+
+    const tryScroll = () => {
+      const el = document.querySelector(hash);
+      if (el) {
+        el.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+
+        setTimeout(() => {
+          window.history.replaceState(null, "", window.location.pathname);
+        }, 500);
+
+        return true;
+      }
+
+      return false;
+    };
+
+    // اگر همان اول وجود داشت
+    if (tryScroll()) return;
+
+    // اگر هنوز لود نشده بود هر 200ms چک می‌کنیم
+    const interval = setInterval(() => {
+      if (tryScroll()) {
+        clearInterval(interval);
+      }
+    }, 200);
+
+    return () => clearInterval(interval);
+  }, [dbData]);
 
   useEffect(() => {
     async function load() {
@@ -49,6 +92,9 @@ export default function Home() {
   return (
     <main className="bg-white">
       <HeroSection settings={settings} />
+
+      <PromoBanner />
+
       <MyReservation />
       <AdvantagesSection />
       <TeslaScrollSection />
@@ -56,7 +102,7 @@ export default function Home() {
       <GallerySection gallery={content.gallery} />
       {dbData && <BookingSection dbData={dbData} />}
       <TestimonialsSection testimonials={content.testimonials} />
-      <ReviewSection /> 
+      <ReviewSection />
       <FaqSection faqs={content.faqs} />
     </main>
   );

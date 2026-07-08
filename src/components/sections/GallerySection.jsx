@@ -142,6 +142,7 @@ export default function GallerySection({ gallery = [] }) {
       ref={sectionRef}
       style={{ "--accent": accentColor }}
       className="gallery-dark relative overflow-hidden bg-[#050505] py-20 md:py-30"
+      id="gallerySec"
     >
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.06),transparent_35%)] pointer-events-none" />
       <div className="absolute inset-0 bg-[linear-gradient(to_bottom,transparent,rgba(0,0,0,0.35),transparent)] pointer-events-none" />

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { X, Copy, CheckCircle2 } from "lucide-react";
+import { X, Copy, CheckCircle2, Calendar, Clock, CreditCard } from "lucide-react";
 import { useRouter } from "next/navigation";
 import DatePicker from "react-multi-date-picker";
 import persian from "react-date-object/calendars/persian";
@@ -11,29 +11,46 @@ function normalizeName(s) {
   return String(s ?? "").trim().replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/\s+/g, " ");
 }
 
-export default function BookingModal({ isOpen, onClose, carModel, brand, tintPercent, windows, resetStore }) {
+export default function BookingModal({ 
+  isOpen, 
+  onClose, 
+  carModel, 
+  brand, 
+  layer,      // اضافه شد
+  material,   // اضافه شد
+  tintPercent, 
+  windows, 
+  totalPrice, // قیمت نهایی محاسبه شده را مستقیم می‌گیریم
+  resetStore 
+}) {
   const router = useRouter();
-  const CARD_NUMBER = "6037997512345678";
-  const CARD_OWNER = "محمد رضایی";
 
-  const [customerName, setCustomerName] = useState("");
-  const [customerPhone, setCustomerPhone] = useState("");
+  const CARD_NUMBER = "5022-2910-4802-9522";
+  const CARD_OWNER = "جابر بکرانی";
+
   const [trackingCode, setTrackingCode] = useState("");
   const [bookingDate, setBookingDate] = useState(null);
   const [bookingTime, setBookingTime] = useState("");
   const [reservedTimes, setReservedTimes] = useState([]);
+
   const [submitting, setSubmitting] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
-  const [errors, setErrors] = useState({ name: "", phone: "", form: "" });
+  const [errors, setErrors] = useState({ form: "" });
 
   const [items, setItems] = useState([]);
-  const [priceMap, setPriceMap] = useState(null);
 
   const timeSlots = ["10:00", "12:00", "14:00", "16:00", "18:00", "20:00"];
 
   const formatCard = (num) => num.replace(/(\d{4})/g, "$1 ").trim();
-  const copyCard = async () => { try { await navigator.clipboard.writeText(CARD_NUMBER); } catch {} };
 
+  const copyCard = async () => {
+    try {
+      await navigator.clipboard.writeText(CARD_NUMBER);
+      alert("شماره کارت کپی شد");
+    } catch {}
+  };
+
+  // استخراج لیست شیشه‌ها برای نمایش متنی
   useEffect(() => {
     if (isOpen && windows) {
       const map = new Map();
@@ -47,26 +64,7 @@ export default function BookingModal({ isOpen, onClose, carModel, brand, tintPer
     }
   }, [isOpen, windows]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    (async () => {
-      try {
-        const res = await fetch("/api/prices", { cache: "no-store" });
-        const data = await res.json();
-        let map = {};
-        const source = data.windows || data;
-        if (Array.isArray(source)) {
-          source.forEach((p) => {
-            const k = normalizeName(p?.WindowName || p?.name);
-            const v = Number(p?.UnitPrice || p?.unitPrice || 0);
-            if (k) map[k] = v;
-          });
-        }
-        setPriceMap(map);
-      } catch { setPriceMap({}); }
-    })();
-  }, [isOpen]);
-
+  // چک کردن زمان‌های رزرو شده در تاریخ انتخاب شده
   useEffect(() => {
     if (!bookingDate) return;
     const dateStr = bookingDate.format("YYYY/MM/DD");
@@ -75,224 +73,212 @@ export default function BookingModal({ isOpen, onClose, carModel, brand, tintPer
         const res = await fetch(`/api/reserved-times?date=${dateStr}`);
         const data = await res.json();
         setReservedTimes(data.times || []);
-      } catch { setReservedTimes([]); }
+      } catch {
+        setReservedTimes([]);
+      }
     })();
   }, [bookingDate]);
 
-  // -------------------------------
-  //   محاسبه مبلغ — نسخه کامل و صحیح
-  // -------------------------------
-  const computedTotalPrice = useMemo(() => {
-    // اگر priceMap از API آمده باشد
-    if (priceMap && Object.keys(priceMap).length > 0) {
-      return items.reduce((sum, it) => {
-        const price = Number(priceMap[normalizeName(it.name)] ?? 0);
-        return sum + it.qty * price;
-      }, 0);
-    }
-
-    // fallback — اگر API نرسیده باشد
-    return items.reduce((sum, it) => {
-      const win = windows?.find((w) =>
-        normalizeName(typeof w === "object" ? w.name : w) ===
-        normalizeName(it.name)
-      );
-
-      const price = Number(win?.UnitPrice || win?.price || 0);
-      return sum + it.qty * price;
-    }, 0);
-  }, [items, priceMap, windows]);
-  // -------------------------------
-
   const windowsText = useMemo(() => {
-    return items.filter(it => it.qty > 0).map(it => it.qty > 1 ? `${it.name} (${it.qty})` : it.name).join("، ");
+    return items
+      .filter((it) => it.qty > 0)
+      .map((it) => (it.qty > 1 ? `${it.name} (${it.qty})` : it.name))
+      .join("، ");
   }, [items]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (submitting) return;
-    if (!customerName || customerName.length < 3) return setErrors(p => ({ ...p, name: "نام الزامی است" }));
-    if (!/^09\d{9}$/.test(customerPhone)) return setErrors(p => ({ ...p, phone: "موبایل نامعتبر" }));
-    if (!trackingCode || !bookingDate || !bookingTime) return setErrors(p => ({ ...p, form: "تمامی فیلدها الزامی است" }));
+
+    if (!trackingCode || !bookingDate || !bookingTime) {
+      return setErrors({ form: "لطفاً تمامی فیلدها و تاریخ/ساعت را انتخاب کنید" });
+    }
 
     setSubmitting(true);
+
     try {
       const res = await fetch("/api/orders", {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({
-    fullName: customerName,
-    phone: customerPhone,
-    carModel,
-    tintType: brand,
-    windows: windowsText,
-    appointment: `${bookingDate.format("YYYY/MM/DD")} ساعت ${bookingTime}`,
-    notes: `کد پیگیری: ${trackingCode}`,
-    totalPrice: computedTotalPrice // حتما این فیلد ارسال شود
-  }),
-});
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          carModel,
+          tintType: `${brand} (${layer} - ${material})`, // ترکیب اطلاعات برای نمایش در مدیریت
+          windows: windowsText,
+          appointment: `${bookingDate.format("YYYY/MM/DD")} ساعت ${bookingTime}`,
+          notes: `کد پیگیری بیعانه: ${trackingCode}`,
+          totalPrice: totalPrice, // ارسال قیمت نهایی دقیق
+        }),
+      });
 
       if (res.ok) {
-        localStorage.setItem("userPhone", customerPhone);
-        setSuccessMessage("رزرو شما با موفقیت ثبت شد. تیم ما حداکثر تا ۲ ساعت آینده برای هماهنگی با شما تماس خواهد گرفت.");
+        setSuccessMessage("رزرو شما با موفقیت ثبت شد. منتظر تماس همکاران ما باشید.");
         resetStore?.();
-        setTimeout(() => { onClose(); router.push("/"); }, 5000);
+        setTimeout(() => {
+          onClose();
+          router.push("/");
+        }, 4000);
+      } else {
+        setErrors({ form: "خطا در ثبت سفارش. لطفاً دوباره تلاش کنید." });
       }
-    } catch { setErrors(p => ({ ...p, form: "خطا در برقراری ارتباط" })); }
-    setSubmitting(false);
+    } catch {
+      setErrors({ form: "خطا در ارتباط با سرور" });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (!isOpen) return null;
 
-// ... (بخش import ها و منطق کد ثابت است)
-
   return (
-    <div className="fixed inset-0 z-100 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/95 backdrop-blur-sm" onClick={onClose} />
-      
-      {/* Container اصلی با محدودیت ارتفاع */}
-      <div className="relative w-full max-w-5xl rounded-[2.5rem] border border-white/10 bg-zinc-900 shadow-2xl overflow-hidden max-h-[95vh] flex flex-col">
+    <div className="fixed inset-0 z-100 flex items-center justify-center p-4" dir="rtl">
+      <div className="absolute inset-0 bg-black/90 backdrop-blur-md" onClick={onClose} />
+
+      <div className="relative w-full max-w-5xl rounded-[3rem] border border-white/10 bg-zinc-950 shadow-2xl overflow-hidden max-h-[95vh] flex flex-col">
         
-        {/* Header ثابت */}
-        <div className="flex items-center justify-between border-b border-white/5 px-8 py-5 shrink-0">
-          <h2 className="text-xl font-black text-white">ثبت نهایی رزرو آنلاین</h2>
-          <button onClick={onClose} className="text-zinc-400 hover:text-white transition-colors">
-            <X size={24} />
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-white/5 px-10 py-6 shrink-0">
+          <div>
+            <h2 className="text-2xl font-black text-white">تکمیل اطلاعات رزرو</h2>
+            <p className="text-zinc-500 text-xs mt-1">لطفاً بیعانه را واریز و اطلاعات را وارد کنید</p>
+          </div>
+          <button onClick={onClose} className="h-10 w-10 flex items-center justify-center rounded-full bg-white/5 text-zinc-400 hover:text-white transition-colors">
+            <X size={20} />
           </button>
         </div>
 
         {successMessage ? (
           <div className="p-20 text-center flex flex-col items-center justify-center space-y-6">
-            <div className="w-20 h-20 bg-emerald-500/10 rounded-full flex items-center justify-center text-emerald-500">
-              <CheckCircle2 size={48} />
+            <div className="h-20 w-20 bg-emerald-500/20 rounded-full flex items-center justify-center">
+              <CheckCircle2 size={48} className="text-emerald-500" />
             </div>
-            <p className="text-xl text-white font-bold max-w-md leading-relaxed">{successMessage}</p>
-            <p className="text-zinc-500 text-sm animate-pulse">در حال انتقال به صفحه اصلی...</p>
+            <p className="text-2xl text-white font-black">{successMessage}</p>
+            <p className="text-zinc-400">در حال انتقال به صفحه اصلی...</p>
           </div>
         ) : (
-          /* بخش محتوا با اسکرول داخلی */
-          <div className="overflow-y-auto custom-scrollbar p-6 lg:p-10">
-            <div className="grid gap-8 lg:grid-cols-2 items-start">
-              
-              {/* ستون اول: فرم رزرو */}
+          <div className="overflow-y-auto p-8 lg:p-12 grid lg:grid-cols-2 gap-12">
+            
+            {/* Form Section */}
+            <div className="space-y-6">
+              <div className="rounded-2xl border border-amber-500/20 bg-amber-500/5 p-6 relative overflow-hidden">
+                <CreditCard className="absolute -left-4 -bottom-4 h-24 w-24 text-amber-500/10 -rotate-12" />
+                <p className="text-[10px] font-black text-amber-500 uppercase tracking-widest mb-3">شماره کارت جهت واریز بیعانه</p>
+                
+                <div className="flex items-center gap-4">
+                  <span className="text-2xl text-white font-black tracking-widest" style={{ direction: "ltr" }}>
+                    {formatCard(CARD_NUMBER)}
+                  </span>
+                  <button onClick={copyCard} className="p-2 bg-white/10 rounded-lg hover:bg-white/20 text-white transition">
+                    <Copy size={18} />
+                  </button>
+                </div>
+                <p className="text-sm text-zinc-400 mt-2 font-bold">بنام: {CARD_OWNER}</p>
+              </div>
+
               <div className="space-y-4">
-                <div className="space-y-4">
-                  <input 
-                    placeholder="نام و نام خانوادگی" 
-                    value={customerName} 
-                    onChange={e => setCustomerName(e.target.value)} 
-                    className="w-full rounded-xl bg-white/5 border border-white/10 p-4 text-white focus:border-amber-500 outline-none transition-all" 
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-zinc-500 mr-2">کد پیگیری واریز</label>
+                  <input
+                    placeholder="کد ۶ تا ۸ رقمی فیش واریزی"
+                    value={trackingCode}
+                    onChange={(e) => setTrackingCode(e.target.value)}
+                    className="w-full rounded-2xl bg-white/5 border border-white/10 p-4 text-white focus:border-amber-500 outline-none transition"
                   />
+                </div>
 
-                  <input 
-                    placeholder="شماره موبایل (۰۹...)" 
-                    value={customerPhone} 
-                    onChange={e => setCustomerPhone(e.target.value)} 
-                    className="w-full rounded-xl bg-white/5 border border-white/10 p-4 text-white focus:border-amber-500 outline-none transition-all" 
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-zinc-500 mr-2 flex items-center gap-2">
+                    <Calendar size={14} /> انتخاب تاریخ حضور
+                  </label>
+                  <DatePicker
+                    calendar={persian}
+                    locale={persian_fa}
+                    value={bookingDate}
+                    onChange={setBookingDate}
+                    inputClass="w-full rounded-2xl bg-white/5 border border-white/10 p-4 text-white focus:border-amber-500 outline-none transition"
+                    placeholder="انتخاب روز..."
                   />
+                </div>
 
-                  <div className="rounded-2xl border border-amber-500/20 bg-amber-500/5 p-4 text-center">
-                    <p className="text-[10px] text-zinc-400 uppercase tracking-widest">واریز بیعانه</p>
-                    <div className="flex items-center justify-center gap-3 mt-1">
-                      <p className="text-lg font-black text-amber-500 tracking-[0.25em]">{formatCard(CARD_NUMBER)}</p>
-                      <button onClick={copyCard} className="text-zinc-400 hover:text-amber-500 transition-colors">
-                        <Copy size={18}/>
-                      </button>
-                    </div>
-                    <p className="text-xs text-zinc-500 mt-1 font-medium">بنام: {CARD_OWNER}</p>
-                  </div>
-
-                  <input 
-                    placeholder="کد پیگیری واریز" 
-                    value={trackingCode} 
-                    onChange={e => setTrackingCode(e.target.value)} 
-                    className="w-full rounded-xl bg-white/5 border border-white/10 p-4 text-white focus:border-amber-500 outline-none" 
-                  />
-
-                  <div className="relative">
-                    <DatePicker 
-                      calendar={persian} 
-                      locale={persian_fa} 
-                      value={bookingDate} 
-                      onChange={setBookingDate} 
-                      inputClass="w-full rounded-xl bg-white/5 border border-white/10 p-4 text-white outline-none focus:border-amber-500" 
-                      placeholder="تاریخ رزرو" 
-                    />
-                  </div>
-
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-zinc-500 mr-2 flex items-center gap-2">
+                    <Clock size={14} /> انتخاب ساعت
+                  </label>
                   <div className="grid grid-cols-3 gap-2">
-                    {timeSlots.map(t => (
-                      <button 
-                        key={t} 
+                    {timeSlots.map((t) => (
+                      <button
+                        key={t}
                         type="button"
-                        disabled={reservedTimes.includes(t)} 
+                        disabled={reservedTimes.includes(t)}
                         onClick={() => setBookingTime(t)}
-                        className={`rounded-xl py-3 text-xs font-bold transition-all ${
-                          bookingTime === t ? "bg-amber-500 text-black scale-95" : "bg-white/5 text-zinc-400 hover:bg-white/10"
-                        } ${reservedTimes.includes(t) && "opacity-20 cursor-not-allowed"}`}
+                        className={`rounded-xl py-3 text-sm font-black transition ${
+                          bookingTime === t
+                            ? "bg-amber-500 text-black"
+                            : "bg-white/5 text-zinc-500 hover:bg-white/10 disabled:opacity-20"
+                        }`}
                       >
                         {t}
                       </button>
                     ))}
                   </div>
                 </div>
-
-                {errors.form && <p className="text-rose-500 text-center text-xs font-bold">{errors.form}</p>}
-
-                <button 
-                  onClick={handleSubmit} 
-                  disabled={submitting} 
-                  className="w-full rounded-2xl bg-amber-500 hover:bg-amber-600 py-5 font-black text-black shadow-lg shadow-amber-500/20 transition-all active:scale-[0.98] disabled:opacity-50"
-                >
-                  {submitting ? "در حال ثبت اطلاعات..." : "تایید رزرو و پرداخت"}
-                </button>
               </div>
 
-              {/* ستون دوم: خلاصه سفارش */}
-              <div className="lg:sticky lg:top-0 h-full">
-                <div className="rounded-3xl bg-white/5 p-8 border border-white/10 flex flex-col justify-between min-h-100">
-                  <div>
-                    <h3 className="text-zinc-500 text-[10px] font-bold uppercase tracking-widest mb-6">جزئیات سفارش</h3>
+              {errors.form && (
+                <div className="bg-red-500/10 border border-red-500/20 text-red-500 text-xs p-4 rounded-xl text-center font-bold">
+                  {errors.form}
+                </div>
+              )}
 
-                    <div className="space-y-4">
-                        <div className="flex justify-between text-sm">
-                            <span className="text-zinc-400">خودرو:</span>
-                            <span className="text-white font-bold">{carModel || "انتخاب نشده"}</span>
-                        </div>
+              <button
+                onClick={handleSubmit}
+                disabled={submitting}
+                className="w-full rounded-2xl bg-amber-500 py-5 font-black text-black text-lg hover:bg-amber-400 transition-all shadow-lg shadow-amber-500/20 disabled:opacity-50"
+              >
+                {submitting ? "در حال ثبت اطلاعات..." : "تایید و ثبت نهایی رزرو"}
+              </button>
+            </div>
 
-                        <div className="flex justify-between text-sm">
-                            <span className="text-zinc-400">نوع شیشه:</span>
-                            <span className="text-white font-bold">{brand}</span>
-                        </div>
+            {/* Receipt Section */}
+            <div className="rounded-[2.5rem] bg-white/2 p-8 border border-white/5 flex flex-col">
+              <h3 className="text-amber-500 font-black mb-6 flex items-center gap-2">
+                <CheckCircle2 size={18} /> خلاصه سفارش شما
+              </h3>
 
-                        <div className="flex justify-between text-sm">
-                            <span className="text-zinc-400">درصد دودی:</span>
-                            <span className="text-amber-500 font-bold">{tintPercent}</span>
-                        </div>
-
-                        <div className="border-t border-white/10 pt-4">
-                            <p className="text-zinc-400 text-[10px] uppercase mb-2">نواحی انتخابی:</p>
-                            <p className="text-white text-sm leading-relaxed font-medium">{windowsText || "موردی انتخاب نشده"}</p>
-                        </div>
-                    </div>
-                  </div>
-
-                  <div className="pt-8 border-t border-white/10 flex flex-col gap-2">
-                    <span className="text-zinc-400 text-xs">مبلغ نهایی قابل پرداخت:</span>
-                    <div className="flex items-baseline gap-1">
-                        <span className="text-4xl font-black text-white">
-                        {computedTotalPrice.toLocaleString("fa-IR")}
-                        </span>
-                        <span className="text-sm text-zinc-400 font-bold">تومان</span>
-                    </div>
-                  </div>
+              <div className="space-y-4 grow">
+                <DetailRow label="خودرو" value={carModel} />
+                <DetailRow label="برند" value={brand} />
+                <DetailRow label="مشخصات فیلم" value={`${layer} - ${material}`} />
+                <DetailRow label="درصد تیرگی" value={`${tintPercent}%`} />
+                <div className="pt-4 border-t border-white/5">
+                  <label className="text-[10px] font-bold text-zinc-600 block mb-2 uppercase">شیشه‌های انتخاب شده</label>
+                  <p className="text-sm text-zinc-300 leading-relaxed">{windowsText}</p>
                 </div>
               </div>
 
+              <div className="mt-10 pt-6 border-t border-white/10">
+                <p className="text-[10px] font-black text-zinc-500 uppercase mb-2">مبلغ قابل پرداخت در محل</p>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-4xl font-black text-white">
+                    {(totalPrice || 0).toLocaleString("fa-IR")}
+
+                  </span>
+                  <span className="text-sm font-bold text-zinc-400">تومان</span>
+                </div>
+              </div>
             </div>
+
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+function DetailRow({ label, value }) {
+  return (
+    <div className="flex justify-between items-center py-2 border-b border-white/[0.03]">
+      <span className="text-xs font-bold text-zinc-500">{label}</span>
+      <span className="text-sm font-black text-zinc-200">{value || "-"}</span>
     </div>
   );
 }

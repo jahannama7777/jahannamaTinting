@@ -22,6 +22,7 @@
 
 html,
 body {
+  scroll-behavior: smooth;
   direction: rtl;
   margin: 0;
   /* فونت پیش‌فرض کل سایت: یکان */
@@ -35,4 +36,36 @@ h1, h2, h3, h4, h5, h6 {
 
 * {
   -webkit-tap-highlight-color: transparent;
+}
+@keyframes bellRing {
+  0% { transform: rotate(0); }
+  10% { transform: rotate(15deg); }
+  20% { transform: rotate(-12deg); }
+  30% { transform: rotate(10deg); }
+  40% { transform: rotate(-8deg); }
+  50% { transform: rotate(6deg); }
+  60% { transform: rotate(-4deg); }
+  70% { transform: rotate(2deg); }
+  80% { transform: rotate(-1deg); }
+  100% { transform: rotate(0); }
+}
+
+.bell-ring{
+  animation: bellRing 0.9s ease-in-out;
+  transform-origin: top center;
+}
+
+@keyframes dropdownFade{
+  from{
+    opacity:0;
+    transform:translateY(-8px) scale(.97);
+  }
+  to{
+    opacity:1;
+    transform:translateY(0) scale(1);
+  }
+}
+
+.dropdown-animate{
+  animation: dropdownFade .18s ease-out;
 }

@@ -3,22 +3,106 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlserver"
+  provider = "sqlserver" // این را حتما به sqlserver تغییر دهید
   url      = env("DATABASE_URL")
 }
 
+
 model Order {
-  id           Int      @id @default(autoincrement())
-  fullName     String
-  phone        String
-  carModel     String?
-  brand        String?  // این خط را اضافه کن
-  tintPercent  Int?
-  windows      String?
-  totalPrice   Float?
-  status       String   @default("new")
-  createdAt    DateTime @default(now())
-   heroTitle   String?
-  heroImage   String?  // آدرس فایل اینجا ذخیره می‌شود: /uploads/hero.png
-  updatedAt   DateTime @updatedAt
+  id          Int      @id @default(autoincrement())
+  fullName    String
+  phone       String
+  carModel    String?
+  tintType    String?
+  windows     String?
+  appointment String?
+  notes       String?
+  createdAt   DateTime @default(now())
+  status      String?  @default("N'pending'", map: "DF__Order__status__14270015") @db.NVarChar(50)
+  userId      Int?
+}
+
+model Faq {
+  id        Int       @id(map: "PK__Faq__3213E83FB49A9E92") @default(autoincrement())
+  question  String    @db.NVarChar(500)
+  answer    String    @db.NVarChar(2000)
+  sortOrder Int?      @default(0, map: "DF__Faq__sortOrder__29221CFB")
+  isActive  Boolean?  @default(true, map: "DF__Faq__isActive__2A164134")
+  createdAt DateTime? @default(now(), map: "DF__Faq__createdAt__2B0A656D") @db.DateTime
+}
+
+model Gallery {
+  id        Int       @id(map: "PK__Gallery__3213E83F0A5B0EEA") @default(autoincrement())
+  url       String
+  type      String?   @default("image", map: "DF__Gallery__type__32AB8735") @db.NVarChar(10)
+  sortOrder Int?      @default(0, map: "DF__Gallery__sortOrd__339FAB6E")
+  isActive  Boolean?  @default(true, map: "DF__Gallery__isActiv__3493CFA7")
+  createdAt DateTime? @default(now(), map: "DF__Gallery__created__3587F3E0") @db.DateTime
+}
+
+model PriceAuditLogs {
+  Id        Int       @id(map: "PK__PriceAud__3214EC07C4B34A86") @default(autoincrement())
+  TableName String?   @db.NVarChar(50)
+  RecordId  Int?
+  FieldName String?   @db.NVarChar(50)
+  OldValue  String?   @db.NVarChar(255)
+  NewValue  String?   @db.NVarChar(255)
+  ChangedAt DateTime? @default(now(), map: "DF__PriceAudi__Chang__02FC7413") @db.DateTime
+}
+
+model SiteSettings {
+  Id                Int     @id(map: "PK__SiteSett__3214EC07CCD2E325")
+  heroTitle         String? @db.NVarChar(255)
+  heroSubtitle      String? @db.NVarChar(500)
+  heroImage         String? @db.NVarChar(500)
+  footerTitle       String? @db.NVarChar(100)
+  footerDescription String? @db.NVarChar(500)
+  phone             String? @db.NVarChar(50)
+  address           String? @db.NVarChar(255)
+  email             String? @db.NVarChar(100)
+  instagram         String? @db.NVarChar(255)
+  telegram          String? @db.NVarChar(255)
+}
+
+model Testimonial {
+  id        Int       @id(map: "PK__Testimon__3213E83F746A31BA") @default(autoincrement())
+  name      String    @db.NVarChar(200)
+  text      String
+  rating    Int?      @default(5, map: "DF__Testimoni__ratin__2DE6D218")
+  isActive  Boolean?  @default(true, map: "DF__Testimoni__isAct__2EDAF651")
+  createdAt DateTime? @default(now(), map: "DF__Testimoni__creat__2FCF1A8A") @db.DateTime
+}
+
+model TintFactors {
+  Id          Int      @id(map: "PK__TintFact__3214EC0742D3C179") @default(autoincrement())
+  TintPercent String?  @db.NVarChar(10)
+  Factor      Float?   @default(1.0, map: "DF__TintFacto__Facto__7A672E12")
+  IsActive    Boolean? @default(true, map: "DF__TintFacto__IsAct__7B5B524B")
+}
+
+model Users {
+  id           Int      @id(map: "PK__Users__3213E83F777BCFF2") @default(autoincrement())
+  name         String?  @db.NVarChar(200)
+  email        String   @unique(map: "UQ__Users__AB6E616473DB990B") @db.NVarChar(255)
+  passwordHash String   @db.NVarChar(255)
+  role         String   @default("user", map: "DF_Users_role") @db.NVarChar(50)
+  createdAt    DateTime @default(dbgenerated("sysutcdatetime()"), map: "DF_Users_createdAt")
+  phone        String?  @db.NVarChar(30)
+  image        String?  @db.NVarChar(Max)
+}
+
+model VehicleFactors {
+  Id              Int      @id(map: "PK__VehicleF__3214EC0736C33E09") @default(autoincrement())
+  VehicleTypeName String?  @db.NVarChar(100)
+  Factor          Float?   @default(1.0, map: "DF__VehicleFa__Facto__76969D2E")
+  IsActive        Boolean? @default(true, map: "DF__VehicleFa__IsAct__778AC167")
+}
+
+model WindowPrices {
+  Id         Int      @id(map: "PK__WindowPr__3214EC07D5F41CF9") @default(autoincrement())
+  WindowName String   @unique(map: "UX_WindowPrices_WindowName") @db.NVarChar(100)
+  UnitPrice  Int
+  IsActive   Boolean  @default(true, map: "DF_WindowPrices_IsActive")
+  UpdatedAt  DateTime @default(dbgenerated("sysdatetime()"), map: "DF_WindowPrices_UpdatedAt")
+  CreatedAt  DateTime @default(dbgenerated("sysdatetime()"), map: "DF_WindowPrices_CreatedAt")
 }

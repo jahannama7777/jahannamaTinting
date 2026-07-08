@@ -29,7 +29,7 @@ export default function ReviewSection() {
   };
 
   return (
-    <section className="bg-zinc-950 py-24 px-6 border-t border-white/5">
+    <section id="reviews" className="bg-zinc-950 py-24 px-6 border-t border-white/5">
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-12">
           <h2 className="text-3xl font-black text-white mb-4">ثبت تجربه و امتیاز</h2>
@@ -46,7 +46,6 @@ export default function ReviewSection() {
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 className="w-full bg-zinc-900/50 border border-white/10 rounded-2xl p-4 text-white focus:border-amber-500 outline-none transition-all"
-                placeholder="مثلا: محمد رضایی"
               />
             </div>
 

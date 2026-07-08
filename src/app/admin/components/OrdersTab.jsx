@@ -1,15 +1,37 @@
 "use client";
 
 import React, { useState } from "react";
-import { Search, Phone, Calendar, Clock, CreditCard, Car, CheckCircle, XCircle } from "lucide-react";
+import {
+  Search,
+  Phone,
+  Calendar,
+  Clock,
+  CreditCard,
+  Car,
+  CheckCircle,
+  XCircle,
+} from "lucide-react";
 
 const STATUS_MAP = {
-  approved: { label: "تایید شده", class: "bg-emerald-50 text-emerald-600 border border-emerald-200" },
-  pending:  { label: "در انتظار تایید", class: "bg-amber-50 text-amber-600 border border-amber-200" },
-  rejected: { label: "رد شده", class: "bg-red-50 text-red-500 border border-red-200" },
+  approved: {
+    label: "تایید شده",
+    class: "bg-emerald-50 text-emerald-600 border border-emerald-200",
+  },
+  pending: {
+    label: "در انتظار تایید",
+    class: "bg-amber-50 text-amber-600 border border-amber-200",
+  },
+  rejected: {
+    label: "رد شده",
+    class: "bg-red-50 text-red-500 border border-red-200",
+  },
 };
 
-export default function OrdersTab({ orders: initialOrders, isLoading, isError }) {
+export default function OrdersTab({
+  orders: initialOrders,
+  isLoading,
+  isError,
+}) {
   const [searchTerm, setSearchTerm] = useState("");
   const [overrides, setOverrides] = useState({}); // { [id]: status }
   const [loadingId, setLoadingId] = useState(null);
@@ -31,23 +53,40 @@ export default function OrdersTab({ orders: initialOrders, isLoading, isError })
     }
   };
 
-  if (isLoading) return <div className="p-10 text-center text-slate-500 animate-pulse">در حال بارگذاری لیست رزروها...</div>;
-  if (isError) return <div className="p-10 text-center text-rose-500 font-bold">خطا در دریافت اطلاعات از سرور!</div>;
+  if (isLoading)
+    return (
+      <div className="p-10 text-center text-slate-500 animate-pulse">
+        در حال بارگذاری لیست رزروها...
+      </div>
+    );
+  if (isError)
+    return (
+      <div className="p-10 text-center text-rose-500 font-bold">
+        خطا در دریافت اطلاعات از سرور!
+      </div>
+    );
 
-  const filteredOrders = initialOrders?.filter(order =>
-    order.fullName?.includes(searchTerm) ||
-    order.phone?.includes(searchTerm)
+  const filteredOrders = initialOrders?.filter(
+    (order) =>
+      order.fullName?.includes(searchTerm) || order.phone?.includes(searchTerm),
   );
 
   return (
     <div className="space-y-6 text-neutral-600">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200">
         <div>
-          <h3 className="text-lg font-black text-slate-800">لیست رزروهای آنلاین</h3>
-          <p className="text-xs text-slate-500 mt-1">مدیریت نوبت‌ها و تایید واریزی‌ها</p>
+          <h3 className="text-lg font-black text-slate-800">
+            لیست رزروهای آنلاین
+          </h3>
+          <p className="text-xs text-slate-500 mt-1">
+            مدیریت نوبت‌ها و تایید واریزی‌ها
+          </p>
         </div>
         <div className="relative">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+          <Search
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+            size={18}
+          />
           <input
             type="text"
             placeholder="جستجوی نام یا شماره..."
@@ -62,12 +101,24 @@ export default function OrdersTab({ orders: initialOrders, isLoading, isError })
         <table className="w-full text-right border-collapse">
           <thead>
             <tr className="bg-slate-50 border-b border-slate-200">
-              <th className="px-6 py-4 text-xs font-bold text-slate-500">مشتری</th>
-              <th className="px-6 py-4 text-xs font-bold text-slate-500">خودرو و خدمات</th>
-              <th className="px-6 py-4 text-xs font-bold text-slate-500">زمان رزرو</th>
-              <th className="px-6 py-4 text-xs font-bold text-slate-500">پرداخت</th>
-              <th className="px-6 py-4 text-xs font-bold text-slate-500">وضعیت</th>
-              <th className="px-6 py-4 text-xs font-bold text-slate-500 text-center">عملیات</th>
+              <th className="px-6 py-4 text-xs font-bold text-slate-500">
+                مشتری
+              </th>
+              <th className="px-6 py-4 text-xs font-bold text-slate-500">
+                خودرو و خدمات
+              </th>
+              <th className="px-6 py-4 text-xs font-bold text-slate-500">
+                زمان رزرو
+              </th>
+              <th className="px-6 py-4 text-xs font-bold text-slate-500">
+                پرداخت
+              </th>
+              <th className="px-6 py-4 text-xs font-bold text-slate-500">
+                وضعیت
+              </th>
+              <th className="px-6 py-4 text-xs font-bold text-slate-500 text-center">
+                عملیات
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -77,10 +128,16 @@ export default function OrdersTab({ orders: initialOrders, isLoading, isError })
               const isUpdating = loadingId === order.id;
 
               return (
-                <tr key={order.id} className="hover:bg-slate-50/80 transition-colors">
+                <tr
+                  id={`order-${order.id}`}
+                  key={order.id}
+                  className="hover:bg-slate-50/80 transition-colors"
+                >
                   <td className="px-6 py-4">
                     <div className="flex flex-col">
-                      <span className="font-bold text-slate-800 text-sm">{order.fullName}</span>
+                      <span className="font-bold text-slate-800 text-sm">
+                        {order.fullName}
+                      </span>
                       <span className="text-xs text-slate-400 flex items-center gap-1 mt-1">
                         <Phone size={12} /> {order.phone}
                       </span>
@@ -89,7 +146,8 @@ export default function OrdersTab({ orders: initialOrders, isLoading, isError })
                   <td className="px-6 py-4">
                     <div className="flex flex-col">
                       <span className="text-xs font-bold text-slate-700 flex items-center gap-1">
-                        <Car size={14} className="text-orange-500" /> {order.carModel}
+                        <Car size={14} className="text-orange-500" />{" "}
+                        {order.carModel}
                       </span>
                       <span className="text-[10px] text-slate-500 mt-1 leading-relaxed max-w-50">
                         {order.windows} (درصد: {order.tintType})
@@ -99,26 +157,31 @@ export default function OrdersTab({ orders: initialOrders, isLoading, isError })
                   <td className="px-6 py-4">
                     <div className="flex flex-col gap-1">
                       <span className="text-[11px] font-semibold text-slate-600 flex items-center gap-1">
-                        <Calendar size={13} /> {order.appointment?.split(' - ')[0]}
+                        <Calendar size={13} />{" "}
+                        {order.appointment?.split(" - ")[0]}
                       </span>
                       <span className="text-[11px] font-semibold text-slate-600 flex items-center gap-1">
-                        <Clock size={13} /> {order.appointment?.split(' - ')[1]}
+                        <Clock size={13} /> {order.appointment?.split(" - ")[1]}
                       </span>
                     </div>
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex flex-col">
                       <span className="text-sm font-black text-emerald-600">
-                        {order.notes?.match(/قیمت: (\d+)/)?.[1]?.replace(/\B(?=(\d{3})+(?!\d))/g, ",") || "نامشخص"}
+                        {order.notes
+                          ?.match(/قیمت: (\d+)/)?.[1]
+                          ?.replace(/\B(?=(\d{3})+(?!\d))/g, ",") || "نامشخص"}
                         <small className="text-[10px] mr-0.5">تومان</small>
                       </span>
                       <span className="text-[10px] text-slate-400 flex items-center gap-1 mt-1">
-                        <CreditCard size={12} /> {order.notes?.split(' - ')[0]}
+                        <CreditCard size={12} /> {order.notes?.split(" - ")[0]}
                       </span>
                     </div>
                   </td>
                   <td className="px-6 py-4">
-                    <span className={`px-3 py-1 rounded-full text-[11px] font-black ${status.class}`}>
+                    <span
+                      className={`px-3 py-1 rounded-full text-[11px] font-black ${status.class}`}
+                    >
                       {status.label}
                     </span>
                   </td>

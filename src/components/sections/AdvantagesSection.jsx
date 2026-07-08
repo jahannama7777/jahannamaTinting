@@ -51,7 +51,7 @@ export default function AdvantagesSection() {
 
           {/* معایب */}
 
-          <div className="group relative rounded-[2.5rem] bg-zinc-950 text-white p-12 transition hover:-translate-y-2 border border-white/10">
+          <div id="disadvantages" className="group relative rounded-[2.5rem] bg-zinc-950 text-white p-12 transition hover:-translate-y-2 border border-white/10">
 
             <div className="absolute inset-0 rounded-[2.5rem] opacity-0 group-hover:opacity-100 transition bg-linear-to-br from-red-500/20 to-transparent"/>
 

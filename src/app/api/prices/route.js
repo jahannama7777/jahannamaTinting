@@ -7,16 +7,29 @@ export async function GET() {
   try {
     const pool = await getPool();
 
-    const [windows, vehicles, tints] = await Promise.all([
+    const [
+      windows,
+      vehicles,
+      layers,
+      materials,
+      tints,
+      brands,
+    ] = await Promise.all([
       pool.request().query(`SELECT * FROM WindowPrices WHERE IsActive = 1`),
       pool.request().query(`SELECT * FROM VehicleFactors WHERE IsActive = 1`),
+      pool.request().query(`SELECT * FROM LayerFactors WHERE IsActive = 1`),
+      pool.request().query(`SELECT * FROM MaterialFactors WHERE IsActive = 1`),
       pool.request().query(`SELECT * FROM TintFactors WHERE IsActive = 1`),
+      pool.request().query(`SELECT * FROM BrandFactors WHERE IsActive = 1`),
     ]);
 
     return NextResponse.json({
       windows: windows.recordset,
       vehicles: vehicles.recordset,
+      layers: layers.recordset,
+      materials: materials.recordset,
       tints: tints.recordset,
+      brands: brands.recordset,
     });
   } catch (err) {
     return NextResponse.json({ error: err.message }, { status: 500 });
@@ -34,6 +47,8 @@ export async function PUT(req) {
     await transaction.begin();
 
     async function handleTable(dataArray, tableName, fields) {
+      if (!Array.isArray(dataArray)) return;
+
       for (const item of dataArray) {
         const request = new sql.Request(transaction);
 
@@ -46,7 +61,6 @@ export async function PUT(req) {
           );
 
           const oldRow = oldData.recordset[0];
-
           const setClause = fields.map((f) => `${f} = @${f}`).join(", ");
 
           fields.forEach((f) => request.input(f, item[f]));
@@ -58,6 +72,7 @@ export async function PUT(req) {
             WHERE Id = @id
           `);
 
+          // Audit Log
           for (const field of fields) {
             if (String(oldRow?.[field]) !== String(item[field])) {
               const logReq = new sql.Request(transaction);
@@ -65,8 +80,16 @@ export async function PUT(req) {
               logReq.input("TableName", sql.NVarChar, tableName);
               logReq.input("RecordId", sql.Int, item.Id);
               logReq.input("FieldName", sql.NVarChar, field);
-              logReq.input("OldValue", sql.NVarChar, String(oldRow?.[field] ?? ""));
-              logReq.input("NewValue", sql.NVarChar, String(item[field]));
+              logReq.input(
+                "OldValue",
+                sql.NVarChar,
+                String(oldRow?.[field] ?? "")
+              );
+              logReq.input(
+                "NewValue",
+                sql.NVarChar,
+                String(item[field])
+              );
 
               await logReq.query(`
                 INSERT INTO PriceAuditLogs
@@ -89,7 +112,6 @@ export async function PUT(req) {
 
           if (existing.recordset.length > 0) {
             const existingId = existing.recordset[0].Id;
-
             const reactivateReq = new sql.Request(transaction);
 
             const setClause = fields.map((f) => `${f} = @${f}`).join(", ");
@@ -119,19 +141,43 @@ export async function PUT(req) {
       }
     }
 
-    await handleTable(payload.windows, "WindowPrices", ["WindowName", "UnitPrice"]);
+    // ✅ قبلی‌ها
+    await handleTable(payload.windows, "WindowPrices", [
+      "WindowName",
+      "UnitPrice",
+    ]);
+
     await handleTable(payload.vehicles, "VehicleFactors", [
       "VehicleTypeName",
       "Factor",
     ]);
-    await handleTable(payload.tints, "TintFactors", ["TintPercent", "Factor"]);
+
+    await handleTable(payload.tints, "TintFactors", [
+      "TintPercent",
+      "Factor",
+    ]);
+
+    // ✅ جدیدها
+    await handleTable(payload.layers, "LayerFactors", [
+      "LayerName",
+      "Factor",
+    ]);
+
+    await handleTable(payload.materials, "MaterialFactors", [
+      "MaterialName",
+      "Factor",
+    ]);
+
+    await handleTable(payload.brands, "BrandFactors", [
+      "BrandName",
+      "Factor",
+    ]);
 
     await transaction.commit();
 
     return NextResponse.json({ success: true });
   } catch (err) {
     await transaction.rollback();
-
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }
@@ -146,6 +192,9 @@ export async function DELETE(req) {
       window: "WindowPrices",
       vehicle: "VehicleFactors",
       tint: "TintFactors",
+      layer: "LayerFactors",
+      material: "MaterialFactors",
+      brand: "BrandFactors",
     };
 
     if (!map[table]) {

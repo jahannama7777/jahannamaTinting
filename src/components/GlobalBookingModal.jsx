@@ -10,14 +10,18 @@ export default function GlobalBookingModal() {
   if (!isModalOpen) return null;
 
   return (
-    <BookingModal
-      isOpen={isModalOpen}
-      onClose={closeBooking}
-      carModel={meta?.carModel}
-      brand={meta?.brand}
-      tintPercent={meta?.tintPercent}
-      windows={items}
-      resetStore={meta?.resetStore}
-    />
+<BookingModal
+  isOpen={isModalOpen}
+  onClose={closeBooking}
+  carModel={meta?.carModel}
+  brand={meta?.brand}
+  layer={meta?.layer}
+  material={meta?.material}
+  tintPercent={meta?.tintPercent}
+  windows={items}
+  totalPrice={meta?.totalPrice}
+  resetStore={meta?.resetStore}
+/>
+
   );
 }

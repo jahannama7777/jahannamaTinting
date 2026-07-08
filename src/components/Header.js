@@ -12,6 +12,17 @@ import SearchBox from "@/components/header/SearchBox"; // کامپوننت سر�
 
 export default function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
+const searchData = [
+  { title: "ورود", id: "login", desc: "ورود به حساب کاربری" },
+  { title: "ثبت نام", id: "register", desc: "ساخت حساب کاربری جدید" },
+  { title: "گالری", id: "gallerySec", desc: "نمونه کارهای انجام شده" },
+  { title: "مزیت ها و معایب شیشه دودی", id: "advantages", desc: "بررسی مزایای استفاده از شیشه دودی" },
+  { title: "سوالات پرتکرار", id: "faq", desc: "پاسخ به سوالات متداول کاربران" },
+  { title: "نظرات مشتریان", id: "reviews", desc: "تجربه مشتریان از خدمات ما" },
+  { title: "رزرو آنلاین", id: "calculator", desc: "ثبت نوبت برای نصب شیشه دودی" },
+  { title: "درباره ما", id: "about", desc: "آشنایی با مجموعه جهان‌نما" }, // حذف /
+  { title: "ارتباط با ما", id: "contact", desc: "راه‌های تماس و آدرس مجموعه" } // حذف /
+];
 
   const toggleMobileMenu = () => {
     setMobileOpen(!mobileOpen);
@@ -29,7 +40,7 @@ export default function Header() {
         {/* Right Section */}
         <div className="flex items-center gap-4">
           {/* Search Box */}
-          <SearchBox />
+         <SearchBox items={searchData} />
 
           {/* Mobile Menu Button */}
           <MobileMenuButton onClick={toggleMobileMenu} />

@@ -8,7 +8,7 @@ const navItems = [
   // آیتم "خانه" فقط با آیکون و لینک
   { href: "/", icon: Home, isIconOnly: true },
   // آیتم‌های دیگر که فقط متن دارند
-  { name: "نمونه کار", href: "#gallery" },
+  { name: "نمونه کار", href: "/#gallerySec" },
   { name: "درباره ما", href: "/about" },
   { name: "تماس با ما", href: "/contact" },
 ];

@@ -16,16 +16,42 @@ export async function POST(req) {
         const { name, text, rating } = body;
 
         const pool = await sql.connect(dbConfig);
-        await pool.request()
+
+        // 1️⃣ ثبت نظر و گرفتن ID آن
+        const result = await pool.request()
             .input("name", sql.NVarChar, name)
             .input("text", sql.NVarChar, text)
             .input("rating", sql.Int, rating)
-            // isActive به صورت پیش‌فرض False باشد تا ادمین تایید کند
-            .query("INSERT INTO Testimonial (name, text, rating, isActive, createdAt) VALUES (@name, @text, @rating, 0, GETDATE())");
+            .query(`
+                INSERT INTO Testimonial (name, text, rating, isActive, createdAt)
+                OUTPUT INSERTED.id
+                VALUES (@name, @text, @rating, 0, GETDATE())
+            `);
 
-        return NextResponse.json({ message: "نظر شما با موفقیت ثبت شد." }, { status: 201 });
+        const testimonialId = result.recordset[0].id;
+
+        // 2️⃣ ثبت اعلان برای ادمین
+        await pool.request()
+            .input("title", sql.NVarChar, "نظر جدید ثبت شد")
+            .input("message", sql.NVarChar, `کاربر ${name} یک نظر جدید ثبت کرد`)
+            .input("type", sql.NVarChar, "comment")
+            .input("targetId", sql.Int, testimonialId)
+            .input("isRead", sql.Bit, 0)
+            .query(`
+                INSERT INTO Notifications (Title, Message, Type, TargetId, IsRead, CreatedAt)
+                VALUES (@title, @message, @type, @targetId, @isRead, GETDATE())
+            `);
+
+        return NextResponse.json(
+            { message: "نظر شما با موفقیت ثبت شد." },
+            { status: 201 }
+        );
+
     } catch (error) {
         console.error("Database Error:", error);
-        return NextResponse.json({ error: "خطا در ثبت نظر" }, { status: 500 });
+        return NextResponse.json(
+            { error: "خطا در ثبت نظر" },
+            { status: 500 }
+        );
     }
 }
