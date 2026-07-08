@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/session";
-import { updateUserProfile } from "@/lib/users"; // تابع آپدیت کاربر در دیتابیس
+import { getUserById, getUserByPhone, updateUserProfile } from "@/lib/users";
 
 export async function PUT(req) {
   try {

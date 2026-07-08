@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/session"; // تابع گرفتن سشن کاربر
-import { getUserById } from "@/lib/users"; // توابع دیتابیس برای گرفتن کاربر
+import { getUserById, getUserByPhone, updateUserProfile } from "@/lib/users";
 
 export async function GET() {
   try {
