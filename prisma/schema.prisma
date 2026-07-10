@@ -3,10 +3,9 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlserver" // این را حتما به sqlserver تغییر دهید
+  provider = "sqlserver"
   url      = env("DATABASE_URL")
 }
-
 
 model Order {
   id          Int      @id @default(autoincrement())
@@ -20,6 +19,7 @@ model Order {
   createdAt   DateTime @default(now())
   status      String?  @default("N'pending'", map: "DF__Order__status__14270015") @db.NVarChar(50)
   userId      Int?
+  totalPrice  Int?
 }
 
 model Faq {
@@ -51,17 +51,25 @@ model PriceAuditLogs {
 }
 
 model SiteSettings {
-  Id                Int     @id(map: "PK__SiteSett__3214EC07CCD2E325")
-  heroTitle         String? @db.NVarChar(255)
-  heroSubtitle      String? @db.NVarChar(500)
-  heroImage         String? @db.NVarChar(500)
-  footerTitle       String? @db.NVarChar(100)
-  footerDescription String? @db.NVarChar(500)
-  phone             String? @db.NVarChar(50)
-  address           String? @db.NVarChar(255)
-  email             String? @db.NVarChar(100)
-  instagram         String? @db.NVarChar(255)
-  telegram          String? @db.NVarChar(255)
+  Id                    Int     @id(map: "PK__SiteSett__3214EC07CCD2E325")
+  heroTitle             String? @db.NVarChar(255)
+  heroSubtitle          String? @db.NVarChar(500)
+  heroImage             String? @db.NVarChar(500)
+  footerTitle           String? @db.NVarChar(100)
+  footerDescription     String? @db.NVarChar(500)
+  phone                 String? @db.NVarChar(50)
+  address               String? @db.NVarChar(255)
+  email                 String? @db.NVarChar(100)
+  instagram             String? @db.NVarChar(255)
+  telegram              String? @db.NVarChar(255)
+  AboutHeroTitle        String? @db.NVarChar(Max)
+  AboutHeroDescription  String? @db.NVarChar(Max)
+  AboutStoryTitle       String? @db.NVarChar(Max)
+  AboutStoryDescription String? @db.NVarChar(Max)
+  ContactPhone          String? @db.NVarChar(50)
+  ContactAddress        String? @db.NVarChar(Max)
+  ContactWhatsapp       String? @db.NVarChar(Max)
+  ContactEmail          String? @db.NVarChar(Max)
 }
 
 model Testimonial {
@@ -105,4 +113,44 @@ model WindowPrices {
   IsActive   Boolean  @default(true, map: "DF_WindowPrices_IsActive")
   UpdatedAt  DateTime @default(dbgenerated("sysdatetime()"), map: "DF_WindowPrices_UpdatedAt")
   CreatedAt  DateTime @default(dbgenerated("sysdatetime()"), map: "DF_WindowPrices_CreatedAt")
+}
+
+model BrandFactors {
+  Id        Int      @id(map: "PK__BrandFac__3214EC074FCCDCDD") @default(autoincrement())
+  BrandName String   @db.NVarChar(100)
+  Factor    Float?   @default(1.0, map: "DF__BrandFact__Facto__56E8E7AB")
+  IsActive  Boolean? @default(true, map: "DF__BrandFact__IsAct__57DD0BE4")
+}
+
+model ContactMessages {
+  Id          Int       @id(map: "PK__ContactM__3214EC07D894165F") @default(autoincrement())
+  FullName    String?   @db.NVarChar(200)
+  PhoneNumber String?   @db.NVarChar(50)
+  MessageBody String?   @db.NVarChar(Max)
+  CreatedAt   DateTime? @default(now(), map: "DF__ContactMe__Creat__40058253") @db.DateTime
+  IsRead      Boolean?  @default(false, map: "DF__ContactMe__IsRea__40F9A68C")
+}
+
+model LayerFactors {
+  Id        Int      @id(map: "PK__LayerFac__3214EC070013934C") @default(autoincrement())
+  LayerName String   @db.NVarChar(100)
+  Factor    Float?   @default(1.0, map: "DF__LayerFact__Facto__4F47C5E3")
+  IsActive  Boolean? @default(true, map: "DF__LayerFact__IsAct__503BEA1C")
+}
+
+model MaterialFactors {
+  Id           Int      @id(map: "PK__Material__3214EC075C862084") @default(autoincrement())
+  MaterialName String   @db.NVarChar(100)
+  Factor       Float?   @default(1.0, map: "DF__MaterialF__Facto__531856C7")
+  IsActive     Boolean? @default(true, map: "DF__MaterialF__IsAct__540C7B00")
+}
+
+model Notifications {
+  Id        Int       @id(map: "PK__Notifica__3214EC07A2574F4A") @default(autoincrement())
+  Title     String?   @db.NVarChar(200)
+  Message   String?   @db.NVarChar(Max)
+  Type      String?   @db.NVarChar(50)
+  TargetId  Int?
+  IsRead    Boolean?  @default(false, map: "DF__Notificat__IsRea__3C34F16F")
+  CreatedAt DateTime? @default(now(), map: "DF__Notificat__Creat__3D2915A8") @db.DateTime
 }
